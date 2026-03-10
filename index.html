@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CRM שיחות">
+  <meta name="theme-color" content="#0a0c12">
+  <title>CRM שיחות שלא נענו</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0c12; --surface: #12151f; --surface2: #1a1e2e; --surface3: #222840;
+      --border: #252b42; --border2: #2e3650;
+      --accent: #3d7fff; --accent-glow: rgba(61,127,255,0.25);
+      --green: #22c55e; --green-glow: rgba(34,197,94,0.2);
+      --red: #ef4444; --red-glow: rgba(239,68,68,0.2);
+      --amber: #f59e0b; --amber-glow: rgba(245,158,11,0.2);
+      --text: #e2e8f6; --text-muted: #6b7a9e; --text-dim: #3d4a6b;
+      --radius: 16px; --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--text); direction: rtl; }
+
+    /* ── App Shell ── */
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+    /* ── Header ── */
+    .header {
+      background: rgba(10,12,18,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      padding-top: calc(14px + var(--safe-top));
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0; z-index: 50;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+    .logo-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .logo-sub { font-size: 11px; color: var(--text-muted); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text-muted); cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .notif-badge { position: relative; }
+    .notif-badge::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--red); border-radius: 50%; border: 2px solid var(--bg); }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex; gap: 16px; flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .stats-bar::-webkit-scrollbar { display: none; }
+    .stat-chip {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 30px; white-space: nowrap; flex-shrink: 0;
+      font-size: 12px; font-weight: 500;
+    }
+    .stat-chip .num { font-weight: 800; font-size: 14px; }
+    .stat-chip.red { border-color: rgba(239,68,68,0.3); }
+    .stat-chip.red .num { color: var(--red); }
+    .stat-chip.amber { border-color: rgba(245,158,11,0.3); }
+    .stat-chip.amber .num { color: var(--amber); }
+    .stat-chip.green { border-color: rgba(34,197,94,0.3); }
+    .stat-chip.green .num { color: var(--green); }
+    .stat-chip.blue { border-color: rgba(61,127,255,0.3); }
+    .stat-chip.blue .num { color: var(--accent); }
+
+    /* ── Main Layout ── */
+    .main-layout {
+      flex: 1; display: flex; overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 300px; flex-shrink: 0;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-top { padding: 14px; border-bottom: 1px solid var(--border); }
+    .search-wrap { position: relative; }
+    .search-wrap input {
+      width: 100%; padding: 9px 36px 9px 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text);
+      font-family: 'Heebo', sans-serif; font-size: 13px; outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap input::placeholder { color: var(--text-muted); }
+    .search-ico { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; }
+    .filter-row { display: flex; gap: 6px; margin-top: 10px; }
+    .f-btn { flex: 1; padding: 5px; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); font-family: 'Heebo', sans-serif; font-size: 11px; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .f-btn.on { background: var(--surface3); border-color: var(--accent); color: var(--accent); }
+    .contact-list { flex: 1; overflow-y: auto; padding: 10px; }
+    .contact-list::-webkit-scrollbar { width: 3px; }
+    .contact-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Contact Card */
+    .ccard {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      padding: 12px; margin-bottom: 7px;
+      cursor: pointer; transition: all 0.18s;
+      position: relative; overflow: hidden;
+    }
+    .ccard::after { content:''; position:absolute; right:0; top:0; bottom:0; width:3px; border-radius:0 3px 3px 0; }
+    .ccard.s-new::after { background: var(--red); }
+    .ccard.s-inprogress::after { background: var(--amber); }
+    .ccard.s-done::after { background: var(--green); }
+    .ccard:hover, .ccard.sel { background: var(--surface3); border-color: var(--accent); }
+    .cc-top { display: flex; gap: 9px; align-items: center; margin-bottom: 8px; }
+    .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #1e2a4a, #2a3a6e); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .cc-info { flex: 1; min-width: 0; }
+    .cc-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cc-phone { font-size: 11px; color: var(--text-muted); direction: ltr; text-align: right; }
+    .cc-time { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+    .cc-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
+    .sbadge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .sbadge.new { background: var(--red-glow); color: var(--red); }
+    .sbadge.inprogress { background: var(--amber-glow); color: var(--amber); }
+    .sbadge.done { background: var(--green-glow); color: var(--green); }
+    .tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; }
+    .tag-auto { background: rgba(61,127,255,0.12); color: var(--accent); }
+    .tag-wa { color: var(--green); }
+    .tag-blocked { background: rgba(239,68,68,0.1); color: var(--red); }
+
+    /* ── Detail Panel ── */
+    .detail { flex: 1; overflow-y: auto; background: var(--bg); }
+    .detail::-webkit-scrollbar { width: 4px; }
+    .detail::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .detail-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-dim); gap: 12px; text-align: center; padding: 20px; }
+    .detail-empty-icon { font-size: 56px; opacity: 0.2; }
+    .detail-inner { padding: 28px 32px; max-width: 780px; }
+
+    .dh { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 28px; }
+    .dav { width: 68px; height: 68px; border-radius: 18px; background: linear-gradient(135deg, #1e2a4a, #2a3a6e); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: var(--accent); flex-shrink: 0; box-shadow: 0 8px 24px rgba(61,127,255,0.15); }
+    .dinfo { flex: 1; }
+    .dname { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 3px; }
+    .dphone { font-size: 15px; color: var(--text-muted); direction: ltr; display: inline-block; }
+    .dtags { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+    .dactions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+    .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--radius-sm); border: none; font-family: 'Heebo', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-decoration: none; white-space: nowrap; }
+    .btn-wa { background: #22c55e; color: white; }
+    .btn-wa:hover { background: #16a34a; transform: translateY(-1px); box-shadow: 0 6px 20px var(--green-glow); }
+    .btn-wa:disabled { background: var(--surface3); color: var(--text-muted); cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-ghost { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: var(--red-glow); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #7c3aed); color: white; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+    .card-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 16px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--text-muted); }
+    .field input, .field select, .field textarea {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px;
+      color: var(--text); font-family: 'Heebo', sans-serif; font-size: 13px;
+      outline: none; transition: border-color 0.15s; width: 100%;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+    .field select option { background: var(--surface2); }
+    .field textarea { resize: vertical; min-height: 72px; }
+    .field-full { grid-column: 1 / -1; }
+    .form-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+    .log-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .log-item:last-child { border-bottom: none; }
+    .log-dot { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+    .ld-call { background: rgba(61,127,255,0.12); }
+    .ld-wa { background: rgba(34,197,94,0.12); }
+    .ld-note { background: rgba(245,158,11,0.12); }
+    .ld-status { background: rgba(139,92,246,0.12); }
+    .log-body { flex: 1; }
+    .log-text { font-size: 12px; }
+    .log-time { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+    /* ── Panels (Drawer style) ── */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 90; display: none; backdrop-filter: blur(3px); }
+    .overlay.show { display: block; }
+    .drawer {
+      position: fixed; top: 0; bottom: 0; left: 0;
+      width: 440px; max-width: 95vw;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      z-index: 100; display: flex; flex-direction: column;
+      transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .drawer.show { transform: translateX(0); }
+    .drawer-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding-top: calc(20px + var(--safe-top)); }
+    .drawer-title { font-size: 17px; font-weight: 800; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px; }
+    .drawer-body::-webkit-scrollbar { width: 3px; }
+
+    /* Modal (center) */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 110; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+    .modal-bg.show { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px; width: 480px; max-width: 95vw; animation: popIn 0.22s ease; }
+    @keyframes popIn { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 5px; }
+    .modal-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 18px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
+    .btn-cancel { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 9px 18px; border-radius: var(--radius-sm); font-family: 'Heebo', sans-serif; font-size: 13px; cursor: pointer; }
+
+    /* ── Tabs inside drawer ── */
+    .dtabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .dtab { padding: 9px 14px; font-family: 'Heebo', sans-serif; font-size: 13px; cursor: pointer; background: transparent; border: none; color: var(--text-muted); border-bottom: 2px solid transparent; transition: all 0.15s; }
+    .dtab.on { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Blocklist ── */
+    .blocked-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 7px; }
+    .blocked-info { flex: 1; }
+    .blocked-name { font-size: 13px; font-weight: 600; }
+    .blocked-phone { font-size: 11px; color: var(--text-muted); direction: ltr; }
+    .btn-remove { background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px; padding: 4px; transition: color 0.15s; }
+    .btn-remove:hover { color: var(--red); }
+    .block-add-row { display: flex; gap: 8px; margin-top: 10px; }
+    .block-add-row input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); font-family: 'Heebo', sans-serif; font-size: 13px; outline: none; }
+    .block-add-row input:focus { border-color: var(--accent); }
+
+    /* ── WA Preview ── */
+    .wa-preview-box { background: #0b4a3f; border-radius: 12px; padding: 14px; margin-top: 12px; }
+    .wa-bubble { background: #d9fdd3; color: #111; border-radius: 10px 10px 0 10px; padding: 9px 13px; font-size: 12px; display: inline-block; max-width: 90%; line-height: 1.55; direction: rtl; }
+    .wa-preview-label { font-size: 10px; color: rgba(255,255,255,0.5); margin-bottom: 8px; }
+
+    /* ── Install PWA tip ── */
+    .pwa-banner {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(135deg, #1a1e2e, #222840);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px; padding-bottom: calc(14px + var(--safe-bottom));
+      z-index: 80; display: none;
+      align-items: center; gap: 14px;
+    }
+    .pwa-banner.show { display: flex; }
+    .pwa-banner p { flex: 1; font-size: 13px; line-height: 1.4; }
+    .pwa-banner p strong { color: var(--accent); }
+
+    /* Webhook info box */
+    .info-card { background: rgba(61,127,255,0.06); border: 1px solid rgba(61,127,255,0.2); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+    .info-card h4 { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 7px; }
+    .info-card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    .code { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px; font-family: monospace; font-size: 11px; color: #7ee8a2; margin-top: 7px; direction: ltr; text-align: left; overflow-x: auto; white-space: pre; }
+    .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+    .copy-btn2 { background: var(--surface3); border: 1px solid var(--border); color: var(--text-muted); padding: 4px 12px; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: 'Heebo', sans-serif; }
+    .copy-btn2:hover { color: var(--text); }
+
+    .step-list2 { display: flex; flex-direction: column; gap: 12px; }
+    .step2 { display: flex; gap: 10px; }
+    .snum { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: white; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .scontent .stitle { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    .scontent .sdesc { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── Toast ── */
+    .toast { position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(16px); background: var(--green); color: white; padding: 10px 22px; border-radius: 30px; font-size: 13px; font-weight: 600; z-index: 200; opacity: 0; transition: all 0.28s; pointer-events: none; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warn { background: var(--amber); }
+    .toast.err { background: var(--red); }
+
+    /* ── Mobile responsive ── */
+    @media (max-width: 680px) {
+      .sidebar { display: none; }
+      .sidebar.mob-show { display: flex; position: fixed; inset: 0; z-index: 80; width: 100%; }
+      .detail { display: none; }
+      .detail.mob-show { display: block; }
+      .detail-inner { padding: 16px; }
+      .grid2 { grid-template-columns: 1fr; }
+      .dh { gap: 12px; }
+      .dname { font-size: 20px; }
+      .back-btn { display: flex !important; }
+    }
+    .back-btn { display: none; align-items: center; gap: 6px; background: none; border: none; color: var(--accent); font-family: 'Heebo', sans-serif; font-size: 13px; cursor: pointer; margin-bottom: 14px; }
+
+    /* Add button (FAB on mobile) */
+    .fab { display: none; position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 20px; width: 52px; height: 52px; background: linear-gradient(135deg, var(--accent), #7c3aed); border-radius: 50%; border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: 0 6px 20px var(--accent-glow); z-index: 70; align-items: center; justify-content: center; }
+    @media (max-width: 680px) { .fab { display: flex; } }
+    .add-btn-desktop { display: flex; }
+    @media (max-width: 680px) { .add-btn-desktop { display: none; } }
+
+    .empty-list-msg { text-align: center; padding: 32px 16px; color: var(--text-dim); }
+    .empty-list-msg .ei { font-size: 36px; opacity: 0.25; margin-bottom: 8px; }
+    code { background: var(--surface3); padding: 1px 5px; border-radius: 4px; font-size: 11px; color: #7ee8a2; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    .pill-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .pill-tab { padding: 6px 14px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); font-family: 'Heebo', sans-serif; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+    .pill-tab.on { background: var(--surface3); border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<!-- ══ SETTINGS DRAWER ══ -->
+<div class="drawer" id="settingsDrawer">
+  <div class="drawer-header">
+    <span class="drawer-title">⚙️ הגדרות מערכת</span>
+    <button class="icon-btn" onclick="closeAll()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="dtabs">
+      <button class="dtab on" onclick="switchSettingsTab('wa',this)">💬 WhatsApp</button>
+      <button class="dtab" onclick="switchSettingsTab('blocklist',this)">🚫 חסומים</button>
+      <button class="dtab" onclick="switchSettingsTab('server',this)">🔗 שרת</button>
+      <button class="dtab" onclick="switchSettingsTab('setup',this)">📱 הגדרה</button>
+    </div>
+
+    <!-- WhatsApp Tab -->
+    <div id="s-wa">
+      <div class="field" style="margin-bottom:12px;">
+        <label>שם העסק</label>
+        <input type="text" id="bizName" placeholder="מספרה דוד / קצבייה כהן...">
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>הודעת WhatsApp — שולחת אוטומטית לכל שיחה שלא נענית</label>
+        <textarea id="waTpl" rows="5" oninput="updateWaPreview()" placeholder="שלום {שם}!..."></textarea>
+      </div>
+      <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">משתנים: <code>{שם}</code> <code>{טלפון}</code></p>
+      <div class="wa-preview-box">
+        <div class="wa-preview-label">תצוגה מקדימה ↓</div>
+        <div class="wa-bubble" id="waPreviewBubble"></div>
+      </div>
+      <br>
+      <button class="btn btn-primary" onclick="saveWaSettings()" style="width:100%;">💾 שמור</button>
+    </div>
+
+    <!-- Blocklist Tab -->
+    <div id="s-blocklist" style="display:none;">
+      <div class="info-card">
+        <h4>🚫 רשימת מספרים חסומים</h4>
+        <p>מספרים ברשימה זו <strong>לא יתווספו למערכת</strong> ולא תישלח להם הודעה אוטומטית. מתאים לאישה, בן משפחה, חברים וכו'.</p>
+      </div>
+      <div id="blocklistItems"></div>
+      <hr>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">הוסף מספר לחסימה:</p>
+      <div class="block-add-row">
+        <input type="text" id="blockName" placeholder="שם (לא חובה)">
+        <input type="tel" id="blockPhone" placeholder="05X-XXXXXXX" dir="ltr">
+      </div>
+      <button class="btn btn-danger" onclick="addToBlocklist()" style="margin-top:8px; width:100%;">🚫 הוסף לרשימה</button>
+    </div>
+
+    <!-- Server Tab -->
+    <div id="s-server" style="display:none;">
+      <div class="info-card">
+        <h4>🖥️ חיבור לשרת Backend</h4>
+        <p>השרת מקבל את מספרי הטלפון מהאייפון/אנדרואיד ושומר אותם. קובץ <code>server.js</code> כלול בחבילת ההורדה.</p>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Server URL</label>
+        <input type="url" id="serverUrl" placeholder="https://my-app.railway.app" dir="ltr">
+      </div>
+      <div class="info-card">
+        <h4>📡 Webhook endpoint</h4>
+        <p>כתובת זו נכנסת לטלפון שלך (iOS Shortcuts / MacroDroid):</p>
+        <div class="code" id="webhookUrl">https://your-server.com/api/missed-call</div>
+        <div class="copy-row">
+          <button class="copy-btn2" onclick="copyEl('webhookUrl')">📋 העתק</button>
+          <span id="serverStatus" style="font-size:11px; color:var(--text-muted);">לא מחובר</span>
+        </div>
+      </div>
+      <div class="info-card">
+        <h4>📋 POST body (JSON)</h4>
+        <div class="code">{ "phone": "0501234567", "name": "ישראל" }</div>
+      </div>
+      <button class="btn btn-primary" onclick="saveServerSettings()" style="width:100%;">💾 שמור וחבר</button>
+    </div>
+
+    <!-- Setup/Instructions Tab -->
+    <div id="s-setup" style="display:none;">
+      <div class="pill-tabs">
+        <button class="pill-tab on" onclick="switchSetupTab('ios',this)">🍎 אייפון</button>
+        <button class="pill-tab" onclick="switchSetupTab('android',this)">🤖 אנדרואיד</button>
+        <button class="pill-tab" onclick="switchSetupTab('pwa',this)">📲 התקנה</button>
+      </div>
+
+      <div id="setup-ios">
+        <div class="info-card"><h4>🍎 iOS Shortcuts — 5 דקות, חד פעמי</h4><p>ללא אפליקציה. מובנה באייפון iOS 13+.</p></div>
+        <div class="step-list2">
+          <div class="step2"><div class="snum">1</div><div class="scontent"><div class="stitle">פתח אפליקציית "קיצורי דרך"</div><div class="sdesc">מובנת. חפש בחנות אם לא מותקנת.</div></div></div>
+          <div class="step2"><div class="snum">2</div><div class="scontent"><div class="stitle">אוטומציה ← אוטומציה חדשה</div><div class="sdesc">בחר: <strong>שיחה</strong> ← <strong>שיחה שנכנסה ולא נענתה</strong>. לחץ הבא.</div></div></div>
+          <div class="step2"><div class="snum">3</div><div class="scontent"><div class="stitle">הוסף פעולה: "קבל פרטי שיחה"</div><div class="sdesc">בחר: <strong>מספר טלפון</strong>.</div></div></div>
+          <div class="step2"><div class="snum">4</div><div class="scontent"><div class="stitle">הוסף: "קבל תוכן URL" (GET URL contents)</div><div class="sdesc">
+            שיטה: <strong>POST</strong><br>
+            URL: <strong id="iosWebhookDisp" style="color:var(--accent);word-break:break-all;font-size:11px;">https://your-server.com/api/missed-call</strong><br>
+            גוף: JSON → מפתח <code>phone</code> = מספר מהשלב הקודם
+          </div></div></div>
+          <div class="step2"><div class="snum">5</div><div class="scontent"><div class="stitle">כבה "שאל לפני הפעלה" ← שמור</div><div class="sdesc">✅ הושלם! כל שיחה שלא נענית נכנסת אוטומטית.</div></div></div>
+        </div>
+      </div>
+
+      <div id="setup-android" style="display:none;">
+        <div class="info-card"><h4>🤖 MacroDroid — חינמי ופשוט</h4><p>אפליקציית אוטומציה. חינמית עד 5 מאקרואים.</p></div>
+        <div class="step-list2">
+          <div class="step2"><div class="snum">1</div><div class="scontent"><div class="stitle">הורד MacroDroid מ-Play Store</div><div class="sdesc">חינמי. עובד על כל אנדרואיד 7+.</div></div></div>
+          <div class="step2"><div class="snum">2</div><div class="scontent"><div class="stitle">צור מאקרו חדש</div><div class="sdesc">Trigger: <strong>Phone Call → Missed Call</strong></div></div></div>
+          <div class="step2"><div class="snum">3</div><div class="scontent"><div class="stitle">Action: HTTP Request</div><div class="sdesc">
+            URL: <strong id="androidWebhookDisp" style="color:var(--accent);word-break:break-all;font-size:11px;">https://your-server.com/api/missed-call</strong><br>
+            Method: POST | Body: <code>{"phone":"{caller_number}"}</code>
+          </div></div></div>
+          <div class="step2"><div class="snum">4</div><div class="scontent"><div class="stitle">שמור והפעל</div><div class="sdesc">✅ הושלם!</div></div></div>
+        </div>
+      </div>
+
+      <div id="setup-pwa" style="display:none;">
+        <div class="info-card"><h4>📲 התקנת האפליקציה על הטלפון (PWA)</h4><p>ללא App Store. האתר מותקן כאפליקציה מלאה.</p></div>
+        <div class="step-list2">
+          <div class="step2"><div class="snum">🍎</div><div class="scontent"><div class="stitle">אייפון — Safari</div><div class="sdesc">פתח את הכתובת ב-Safari ← לחץ <strong>שתף</strong> (ריבוע עם חץ) ← <strong>הוסף למסך הבית</strong></div></div></div>
+          <div class="step2"><div class="snum">🤖</div><div class="scontent"><div class="stitle">אנדרואיד — Chrome</div><div class="sdesc">פתח את הכתובת ב-Chrome ← לחץ <strong>⋮</strong> (תפריט) ← <strong>הוסף למסך הבית</strong></div></div></div>
+          <div class="step2"><div class="snum">🖥️</div><div class="scontent"><div class="stitle">מחשב — Chrome / Edge</div><div class="sdesc">לחץ על סמל ההתקנה בשורת הכתובת ← <strong>התקן</strong></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD CONTACT MODAL ══ -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <div class="modal-title">📞 הוסף שיחה ידנית</div>
+    <div class="modal-sub">להוספה אוטומטית — הגדרות ← הגדרה ← אייפון/אנדרואיד</div>
+    <div class="grid2">
+      <div class="field"><label>שם (לא חובה)</label><input type="text" id="newName" placeholder="שם מלא"></div>
+      <div class="field"><label>טלפון *</label><input type="tel" id="newPhone" placeholder="05X-XXXXXXX" dir="ltr"></div>
+    </div>
+    <div class="field" style="margin-top:10px;"><label>הערה</label><input type="text" id="newNote" placeholder="הערה ראשונית"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAll()">ביטול</button>
+      <button class="btn btn-primary" onclick="addContact()">➕ הוסף</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-mark">📞</div>
+      <div>
+        <div class="logo-name" id="headerBizName">CRM שיחות</div>
+        <div class="logo-sub">ניהול שיחות שלא נענו</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn add-btn-desktop" onclick="openAddModal()" title="הוסף שיחה">➕</button>
+      <button class="icon-btn notif-badge" id="newCallsBtn" onclick="setFilter('new',document.querySelector('.f-btn'))" title="שיחות חדשות" style="display:none;">🔔</button>
+      <button class="icon-btn" onclick="openSettings()" title="הגדרות">⚙️</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-chip red"><span class="num" id="statNew">0</span> חדשים</div>
+    <div class="stat-chip amber"><span class="num" id="statInProgress">0</span> בטיפול</div>
+    <div class="stat-chip green"><span class="num" id="statDone">0</span> טופלו</div>
+    <div class="stat-chip blue"><span class="num" id="statWa">0</span> WA נשלח</div>
+    <div class="stat-chip" id="serverChip" style="cursor:pointer;" onclick="openSettings();switchSettingsTab('server')">⚡ לא מחובר</div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="search-wrap">
+          <span class="search-ico">🔍</span>
+          <input type="text" placeholder="חיפוש לפי שם או טלפון..." id="searchInput" oninput="renderList()">
+        </div>
+        <div class="filter-row">
+          <button class="f-btn on" onclick="setFilter('all',this)">הכל</button>
+          <button class="f-btn" onclick="setFilter('new',this)">חדשים</button>
+          <button class="f-btn" onclick="setFilter('inprogress',this)">בטיפול</button>
+          <button class="f-btn" onclick="setFilter('done',this)">טופלו</button>
+        </div>
+      </div>
+      <div class="contact-list" id="contactList"></div>
+    </div>
+
+    <div class="detail" id="detail">
+      <div class="detail-empty" id="detailEmpty">
+        <div class="detail-empty-icon">📋</div>
+        <p style="font-size:15px; color:var(--text-muted);">בחר לקוח לצפייה</p>
+        <p style="font-size:12px; margin-top:6px;">להגדרת קבלה אוטומטית: <button onclick="openSettings();switchSettingsTab('setup')" style="background:none;border:none;color:var(--accent);cursor:pointer;font-family:Heebo;font-size:12px;text-decoration:underline;">לחץ כאן</button></p>
+      </div>
+      <div class="detail-inner" id="detailInner" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddModal()">＋</button>
+
+<script>
+// ════════ STATE ════════
+const DEF_SETTINGS = {
+  waTemplate: 'שלום {שם}! 😊\nשמי [שם בעל העסק] ואני מתקשר בחזרה.\nראיתי שניסיתם ליצור איתי קשר — אשמח לעזור!\nאחזור אליכם בהקדם. תודה!',
+  bizName: 'העסק שלי',
+  serverUrl: '',
+  blocklist: [] // [{phone, name}]
+};
+let S = { ...DEF_SETTINGS, ...JSON.parse(localStorage.getItem('crm_settings') || '{}') };
+let contacts = JSON.parse(localStorage.getItem('crm_contacts') || '[]');
+let selectedId = null, curFilter = 'all', serverPollTimer = null;
+let isMobile = window.innerWidth <= 680;
+
+// ════════ INIT ════════
+function init() {
+  document.getElementById('bizName').value = S.bizName;
+  document.getElementById('waTpl').value = S.waTemplate;
+  document.getElementById('serverUrl').value = S.serverUrl || '';
+  document.getElementById('headerBizName').textContent = S.bizName;
+  updateWaPreview();
+  renderBlocklist();
+  updateWebhookDisplays();
+  updateStats();
+  renderList();
+  if (S.serverUrl) connectServer();
+
+  // Demo data
+  if (!contacts.length) {
+    contacts = [
+      { id:'d1', name:'דוד כהן', phone:'054-1234567', status:'new', notes:'', topic:'', createdAt:Date.now()-300000, waSent:false, logs:[{type:'call',text:'שיחה נכנסת שלא נענתה — נוספה אוטומטית',ts:Date.now()-300000}] },
+      { id:'d2', name:'שרה לוי', phone:'052-9876543', status:'inprogress', notes:'', topic:'', createdAt:Date.now()-3600000, waSent:true, logs:[{type:'call',text:'שיחה נכנסת שלא נענתה — נוספה אוטומטית',ts:Date.now()-3600000},{type:'wa',text:'הודעת WhatsApp נשלחה אוטומטית',ts:Date.now()-3550000}] },
+      { id:'d3', name:'לא ידוע', phone:'053-5555555', status:'done', notes:'', topic:'', createdAt:Date.now()-86400000, waSent:true, logs:[{type:'call',text:'שיחה נכנסת שלא נענתה — נוספה אוטומטית',ts:Date.now()-86400000},{type:'status',text:'סטטוס → טופל',ts:Date.now()-80000000}] },
+    ];
+    saveLocal();
+  }
+
+  window.addEventListener('resize', () => { isMobile = window.innerWidth <= 680; });
+}
+init();
+
+// ════════ SERVER ════════
+async function connectServer() {
+  const chip = document.getElementById('serverChip');
+  const stat = document.getElementById('serverStatus');
+  try {
+    const r = await fetch(S.serverUrl + '/api/contacts', { signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const data = await r.json();
+      contacts = data; saveLocal();
+      chip.textContent = '🟢 שרת מחובר'; chip.style.borderColor = 'rgba(34,197,94,0.4)';
+      if (stat) stat.textContent = '🟢 מחובר';
+      updateStats(); renderList();
+      if (selectedId) selectContact(selectedId);
+      serverPollTimer = setTimeout(connectServer, 12000);
+    } else throw 0;
+  } catch {
+    chip.textContent = '🔴 לא מחובר'; chip.style.borderColor = '';
+    if (stat) stat.textContent = '🔴 לא מחובר';
+  }
+}
+
+async function apiCall(method, path, body) {
+  if (!S.serverUrl) return;
+  try { await fetch(S.serverUrl + path, { method, headers:{'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined }); } catch {}
+}
+
+// ════════ CONTACTS ════════
+function saveLocal() { localStorage.setItem('crm_contacts', JSON.stringify(contacts)); updateStats(); renderList(); }
+
+function isBlocked(phone) {
+  const clean = phone.replace(/\D/g,'');
+  return S.blocklist.some(b => b.phone.replace(/\D/g,'') === clean);
+}
+
+function addContact() {
+  const phone = document.getElementById('newPhone').value.trim();
+  if (!phone) { toast('⚠️ חובה להזין מספר טלפון','warn'); return; }
+  if (isBlocked(phone)) { toast('🚫 מספר זה חסום ברשימה','warn'); return; }
+  const name = document.getElementById('newName').value.trim() || 'לא ידוע';
+  const note = document.getElementById('newNote').value.trim();
+  const c = { id:'c_'+Date.now(), name, phone, status:'new', notes:note, topic:'', createdAt:Date.now(), waSent:false, logs:[{type:'note',text:'נוסף ידנית'+(note?' · '+note:''),ts:Date.now()}] };
+  contacts.unshift(c); saveLocal(); closeAll();
+  selectContact(c.id);
+  toast('✅ לקוח נוסף!');
+}
+
+// ── Called when phone comes in via Webhook (simulated or real) ──
+function incomingCall(phone, name) {
+  if (isBlocked(phone)) { console.log('Blocked:', phone); return; }
+  const existing = contacts.find(c => c.phone.replace(/\D/g,'') === phone.replace(/\D/g,''));
+  if (existing) {
+    existing.logs.push({type:'call',text:'שיחה נכנסת נוספת שלא נענתה',ts:Date.now()});
+    if (existing.status==='done') existing.status='new';
+    saveLocal();
+    triggerAutoWhatsApp(existing.id);
+    return;
+  }
+  const c = { id:'c_'+Date.now(), name: name||'לא ידוע', phone, status:'new', notes:'', topic:'', createdAt:Date.now(), waSent:false, logs:[{type:'call',text:'שיחה נכנסת שלא נענתה — נוספה אוטומטית',ts:Date.now()}] };
+  contacts.unshift(c); saveLocal();
+  triggerAutoWhatsApp(c.id);
+}
+
+function triggerAutoWhatsApp(id) {
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+  const text = S.waTemplate.replace('{שם}', c.name==='לא ידוע'?'שלום':c.name).replace('{טלפון}',c.phone);
+  const phone = c.phone.replace(/[-\s]/g,'').replace(/^0/,'972');
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text), '_blank');
+  c.waSent = true;
+  c.logs.push({type:'wa',text:'הודעת WhatsApp נשלחה אוטומטית',ts:Date.now()});
+  c.status = 'inprogress';
+  c.logs.push({type:'status',text:'סטטוס → בטיפול (אוטומטי)',ts:Date.now()});
+  saveLocal(); apiCall('PUT','/api/contacts/'+id,c);
+  toast('💬 WhatsApp נפתח אוטומטית!');
+}
+
+function sendWhatsApp(id) {
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+  const text = S.waTemplate.replace('{שם}',c.name==='לא ידוע'?'שלום':c.name).replace('{טלפון}',c.phone);
+  const phone = c.phone.replace(/[-\s]/g,'').replace(/^0/,'972');
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');
+  c.waSent=true; c.logs.push({type:'wa',text:'הודעת WhatsApp נשלחה',ts:Date.now()});
+  if(c.status==='new'){c.status='inprogress'; c.logs.push({type:'status',text:'סטטוס → בטיפול (אוטומטי)',ts:Date.now()});}
+  saveLocal(); apiCall('PUT','/api/contacts/'+id,c); selectContact(id); toast('💬 WhatsApp נפתח!');
+}
+
+function updateContact(id) {
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+  const oldS = c.status;
+  c.name = document.getElementById('eName').value.trim()||'לא ידוע';
+  c.phone = document.getElementById('ePhone').value.trim();
+  c.status = document.getElementById('eStatus').value;
+  c.topic = document.getElementById('eTopic').value.trim();
+  c.notes = document.getElementById('eNotes').value.trim();
+  if(oldS!==c.status) c.logs.push({type:'status',text:'סטטוס → '+{new:'חדש',inprogress:'בטיפול',done:'טופל'}[c.status],ts:Date.now()});
+  saveLocal(); apiCall('PUT','/api/contacts/'+id,c); selectContact(id); toast('💾 נשמר!');
+}
+
+function deleteContact(id) {
+  if(!confirm('למחוק לקוח זה?')) return;
+  contacts=contacts.filter(x=>x.id!==id); selectedId=null;
+  saveLocal(); apiCall('DELETE','/api/contacts/'+id);
+  document.getElementById('detailEmpty').style.display='';
+  document.getElementById('detailInner').style.display='none';
+  if(isMobile) { document.getElementById('sidebar').classList.add('mob-show'); document.getElementById('detail').classList.remove('mob-show'); }
+  toast('🗑️ נמחק');
+}
+
+function addNote(id) {
+  const t=prompt('הכנס הערה:'); if(!t) return;
+  const c=contacts.find(x=>x.id===id); if(!c) return;
+  c.logs.push({type:'note',text:t,ts:Date.now()});
+  saveLocal(); apiCall('PUT','/api/contacts/'+id,c); selectContact(id);
+}
+
+// ════════ RENDER ════════
+function renderList() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const list = contacts.filter(c => {
+    return (curFilter==='all'||c.status===curFilter) && (!q||c.name.toLowerCase().includes(q)||c.phone.includes(q));
+  }).sort((a,b)=>b.createdAt-a.createdAt);
+
+  const el = document.getElementById('contactList');
+  if(!list.length){ el.innerHTML=`<div class="empty-list-msg"><div class="ei">📵</div><p>אין תוצאות</p></div>`; return; }
+
+  el.innerHTML = list.map(c=>{
+    const bMap={new:'new',inprogress:'inprogress',done:'done'};
+    const lMap={new:'חדש',inprogress:'בטיפול',done:'טופל'};
+    const isAuto = c.logs?.[0]?.text?.includes('אוטומטי');
+    const blocked = isBlocked(c.phone);
+    return `<div class="ccard s-${c.status}${selectedId===c.id?' sel':''}" onclick="selectContact('${c.id}')">
+      <div class="cc-top">
+        <div class="av">${initials(c.name)}</div>
+        <div class="cc-info"><div class="cc-name">${c.name}</div><div class="cc-phone">${c.phone}</div></div>
+        <div class="cc-time">${ago(c.createdAt)}</div>
+      </div>
+      <div class="cc-bottom">
+        <span class="sbadge ${bMap[c.status]}">● ${lMap[c.status]}</span>
+        <div style="display:flex;gap:5px;align-items:center;">
+          ${isAuto?'<span class="tag tag-auto">🤖 אוטומטי</span>':''}
+          ${c.waSent?'<span class="tag tag-wa">✅ WA</span>':''}
+          ${blocked?'<span class="tag tag-blocked">🚫</span>':''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectContact(id) {
+  selectedId = id; renderList();
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+
+  if(isMobile) {
+    document.getElementById('sidebar').classList.remove('mob-show');
+    document.getElementById('detail').classList.add('mob-show');
+  }
+
+  document.getElementById('detailEmpty').style.display='none';
+  const di = document.getElementById('detailInner');
+  di.style.display='block';
+
+  const blocked = isBlocked(c.phone);
+  const sL={new:'חדש',inprogress:'בטיפול',done:'טופל'};
+  const sB={new:'new',inprogress:'inprogress',done:'done'};
+
+  const logs = (c.logs||[]).slice().reverse().map(l=>{
+    const ic={wa:'💬',call:'📞',note:'📝',status:'🔄'}[l.type]||'📝';
+    const bg={wa:'ld-wa',call:'ld-call',note:'ld-note',status:'ld-status'}[l.type]||'ld-note';
+    return `<div class="log-item"><div class="log-dot ${bg}">${ic}</div><div class="log-body"><div class="log-text">${l.text}</div><div class="log-time">${new Date(l.ts).toLocaleString('he-IL')}</div></div></div>`;
+  }).join('')||'<p style="font-size:12px;color:var(--text-dim);">אין פעולות עדיין</p>';
+
+  di.innerHTML = `
+    <button class="back-btn" onclick="goBack()">← חזרה לרשימה</button>
+    <div class="dh">
+      <div class="dav">${initials(c.name)}</div>
+      <div class="dinfo">
+        <div class="dname">${c.name}</div>
+        <div class="dphone">${c.phone}</div>
+        <div class="dtags">
+          <span class="sbadge ${sB[c.status]}">● ${sL[c.status]}</span>
+          ${blocked?'<span class="tag tag-blocked">🚫 מספר חסום</span>':''}
+          ${c.waSent?'<span class="tag tag-wa">✅ WA נשלח</span>':''}
+        </div>
+        <div class="dactions">
+          <button class="btn btn-wa" onclick="sendWhatsApp('${c.id}')" ${blocked?'disabled title="מספר חסום"':''}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            שלח WhatsApp
+          </button>
+          <a href="tel:${c.phone}" class="btn btn-ghost">📞 התקשר</a>
+          ${blocked
+            ? `<button class="btn btn-ghost" onclick="unblockFromDetail('${c.phone}')">✅ הסר חסימה</button>`
+            : `<button class="btn btn-ghost" onclick="blockFromDetail('${c.phone}','${c.name}')">🚫 חסום</button>`}
+          <button class="btn btn-danger" onclick="deleteContact('${c.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">עדכון פרטים</div>
+      <div class="grid2">
+        <div class="field"><label>שם</label><input type="text" id="eName" value="${c.name}"></div>
+        <div class="field"><label>טלפון</label><input type="tel" id="ePhone" value="${c.phone}" dir="ltr"></div>
+        <div class="field"><label>סטטוס</label>
+          <select id="eStatus">
+            <option value="new" ${c.status==='new'?'selected':''}>🔴 חדש</option>
+            <option value="inprogress" ${c.status==='inprogress'?'selected':''}>🟡 בטיפול</option>
+            <option value="done" ${c.status==='done'?'selected':''}>🟢 טופל</option>
+          </select>
+        </div>
+        <div class="field"><label>נושא</label><input type="text" id="eTopic" value="${c.topic||''}"></div>
+        <div class="field field-full"><label>הערות</label><textarea id="eNotes" rows="3">${c.notes||''}</textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="updateContact('${c.id}')">💾 שמור</button>
+        <button class="btn btn-ghost" onclick="addNote('${c.id}')">📝 הוסף הערה</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">היסטוריית פעולות</div>
+      ${logs}
+    </div>`;
+}
+
+function goBack() {
+  document.getElementById('sidebar').classList.add('mob-show');
+  document.getElementById('detail').classList.remove('mob-show');
+}
+
+function blockFromDetail(phone, name) {
+  if(!S.blocklist) S.blocklist=[];
+  if(isBlocked(phone)){ toast('כבר חסום','warn'); return; }
+  S.blocklist.push({phone, name: name||''});
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  renderBlocklist(); renderList();
+  if(selectedId) selectContact(selectedId);
+  toast('🚫 מספר נחסם!');
+}
+
+function unblockFromDetail(phone) {
+  S.blocklist = (S.blocklist||[]).filter(b=>b.phone.replace(/\D/g,'')!==phone.replace(/\D/g,''));
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  renderBlocklist(); renderList();
+  if(selectedId) selectContact(selectedId);
+  toast('✅ חסימה הוסרה');
+}
+
+// ════════ BLOCKLIST ════════
+function renderBlocklist() {
+  const el = document.getElementById('blocklistItems');
+  if(!el) return;
+  const bl = S.blocklist || [];
+  if(!bl.length){ el.innerHTML='<p style="font-size:12px;color:var(--text-dim);text-align:center;padding:16px 0;">הרשימה ריקה</p>'; return; }
+  el.innerHTML = bl.map((b,i)=>`<div class="blocked-item">
+    <div class="blocked-info"><div class="blocked-name">${b.name||'ללא שם'}</div><div class="blocked-phone">${b.phone}</div></div>
+    <button class="btn-remove" onclick="removeBlock(${i})">✕</button>
+  </div>`).join('');
+}
+
+function addToBlocklist() {
+  const phone = document.getElementById('blockPhone').value.trim();
+  if(!phone){ toast('⚠️ חובה להזין מספר','warn'); return; }
+  if(!S.blocklist) S.blocklist=[];
+  if(isBlocked(phone)){ toast('כבר קיים ברשימה','warn'); return; }
+  S.blocklist.push({phone, name: document.getElementById('blockName').value.trim()});
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  document.getElementById('blockPhone').value=''; document.getElementById('blockName').value='';
+  renderBlocklist(); renderList(); toast('🚫 נוסף לחסומים!');
+}
+
+function removeBlock(i) {
+  S.blocklist.splice(i,1);
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  renderBlocklist(); renderList(); toast('✅ הוסר מהרשימה');
+}
+
+// ════════ STATS ════════
+function updateStats() {
+  document.getElementById('statNew').textContent = contacts.filter(c=>c.status==='new').length;
+  document.getElementById('statInProgress').textContent = contacts.filter(c=>c.status==='inprogress').length;
+  document.getElementById('statDone').textContent = contacts.filter(c=>c.status==='done').length;
+  document.getElementById('statWa').textContent = contacts.filter(c=>c.waSent).length;
+  const hasNew = contacts.some(c=>c.status==='new');
+  document.getElementById('newCallsBtn').style.display = hasNew ? 'flex' : 'none';
+}
+
+// ════════ SETTINGS ════════
+function updateWaPreview() {
+  const t=(document.getElementById('waTpl').value||'').replace('{שם}','ישראל ישראלי').replace('{טלפון}','050-1234567');
+  document.getElementById('waPreviewBubble').innerHTML=t.replace(/\n/g,'<br>');
+}
+
+function saveWaSettings() {
+  S.waTemplate = document.getElementById('waTpl').value;
+  S.bizName = document.getElementById('bizName').value.trim() || 'CRM שיחות';
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  document.getElementById('headerBizName').textContent = S.bizName;
+  toast('✅ הגדרות WhatsApp נשמרו!');
+}
+
+function saveServerSettings() {
+  S.serverUrl = document.getElementById('serverUrl').value.trim().replace(/\/$/,'');
+  localStorage.setItem('crm_settings', JSON.stringify(S));
+  updateWebhookDisplays();
+  if(S.serverUrl) connectServer();
+  toast('💾 שרת נשמר!');
+}
+
+function updateWebhookDisplays() {
+  const url = (S.serverUrl||'https://your-server.com').replace(/\/$/,'') + '/api/missed-call';
+  ['webhookUrl','iosWebhookDisp','androidWebhookDisp'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=url; });
+}
+
+// ════════ UI HELPERS ════════
+function setFilter(f, btn) {
+  curFilter=f;
+  document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  renderList();
+}
+
+function openSettings() { document.getElementById('settingsDrawer').classList.add('show'); document.getElementById('overlay').classList.add('show'); updateWaPreview(); renderBlocklist(); }
+function openAddModal() { document.getElementById('addModal').classList.add('show'); document.getElementById('overlay').classList.add('show'); }
+function closeAll() {
+  ['settingsDrawer','addModal'].forEach(id=>document.getElementById(id)?.classList.remove('show'));
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function switchSettingsTab(tab, btn) {
+  ['wa','blocklist','server','setup'].forEach(t=>{ const el=document.getElementById('s-'+t); if(el) el.style.display=t===tab?'':'none'; });
+  document.querySelectorAll('#settingsDrawer .dtab').forEach(b=>b.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  else document.querySelectorAll('#settingsDrawer .dtab').forEach((b,i)=>{ if(['wa','blocklist','server','setup'][i]===tab) b.classList.add('on'); });
+}
+
+function switchSetupTab(tab, btn) {
+  ['ios','android','pwa'].forEach(t=>{ const el=document.getElementById('setup-'+t); if(el) el.style.display=t===tab?'':'none'; });
+  if(btn) { btn.closest('.pill-tabs').querySelectorAll('.pill-tab').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); }
+}
+
+function copyEl(id) {
+  const t = document.getElementById(id)?.textContent||'';
+  navigator.clipboard.writeText(t).then(()=>toast('📋 הועתק!'));
+}
+
+function toast(msg, type='') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast'+(type?' '+type:'');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ════════ UTILS ════════
+function initials(n) { if(!n||n==='לא ידוע') return '?'; return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function ago(ts) {
+  const m=Math.floor((Date.now()-ts)/60000);
+  if(m<1) return 'עכשיו'; if(m<60) return m+"'"; 
+  const h=Math.floor(m/60); if(h<24) return h+'ש';
+  return Math.floor(h/24)+'י';
+}
+
+// ════════ EXPOSE for server webhook simulation ════════
+// The server can call window.incomingCall(phone, name) via postMessage
+window.addEventListener('message', e => { if(e.data?.type==='missed_call') incomingCall(e.data.phone, e.data.name); });
+</script>
+</body>
+</html>
